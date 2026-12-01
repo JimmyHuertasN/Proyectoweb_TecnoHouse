@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
@@ -48,7 +49,9 @@ builder.Services
         options.Audience = "authenticated";
         options.RequireHttpsMetadata = true;
     });
-builder.Services.AddAuthorization();
+// Toda ruta exige un JWT válido salvo las marcadas con [AllowAnonymous].
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddHttpClient<SupabaseAuthAdmin>();
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -76,8 +79,8 @@ app.UseMiddleware<SupabaseRlsMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
 app.MapControllers();
